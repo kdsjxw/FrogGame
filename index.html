@@ -1,0 +1,341 @@
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>英文單字跳躍冒險 - 疾速挑戰</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-purple: #7d2ae8;
+            --river-blue: #00c4cc;
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --text-color: #2d3436;
+            --timer-color: #ff4757;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Montserrat', 'Noto Sans TC', sans-serif;
+            background-color: #f0f2f5;
+            overflow: hidden;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 登入介面 */
+        #login-overlay {
+            position: absolute;
+            inset: 0;
+            background: white;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .login-card {
+            background: var(--glass-bg);
+            padding: 40px 30px;
+            border-radius: 30px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(125, 42, 232, 0.1);
+        }
+
+        input {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid #f1f2f6;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            margin: 20px 0;
+            text-align: center;
+            outline: none;
+        }
+
+        .btn-start {
+            width: 100%;
+            padding: 18px;
+            background: var(--primary-purple);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* UI 層次 */
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            padding: 0 15px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .question-panel {
+            background: var(--glass-bg);
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        #score-display {
+            background: var(--river-blue);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 10px;
+        }
+
+        #question-display {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-purple);
+            margin-bottom: 10px;
+            min-height: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #timer-bar-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: #eee;
+        }
+
+        #timer-bar {
+            width: 100%;
+            height: 100%;
+            background: var(--timer-color);
+            transition: width 0.05s linear;
+        }
+
+        canvas { flex-grow: 1; display: block; }
+
+        .shake { animation: shakeAnim 0.4s; }
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        #result-screen {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            z-index: 2000;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        #cert-canvas {
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 1 / 1.414;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .btn-restart {
+            margin-top: 15px;
+            padding: 15px 40px;
+            background: var(--primary-purple);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <div id="login-overlay">
+        <div class="login-card">
+            <h1 style="color:var(--primary-purple)">🐸 疾速單字挑戰</h1>
+            <p>每題限時 3 秒，只有一次機會！</p>
+            <input type="text" id="player-name" placeholder="輸入暱稱">
+            <button class="btn-start" onclick="startGame()">開始遊戲</button>
+        </div>
+    </div>
+
+    <div id="ui-layer">
+        <div class="question-panel">
+            <div class="info-header">
+                <span id="progress-text">PROGRESS: 1/10</span>
+                <span id="score-display">SCORE: 0</span>
+            </div>
+            <div id="question-display">準備好了嗎？</div>
+            <div id="timer-bar-container">
+                <div id="timer-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="result-screen">
+        <h2 style="margin-bottom:15px">挑戰成績單</h2>
+        <canvas id="cert-canvas" width="800" height="1132"></canvas>
+        <button class="btn-restart" onclick="location.reload()">再玩一次</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { q: "「蘋果」的英文是？", a: "Apple", opts: ["Apple", "Apply", "April"] },
+        { q: "Which word means '漂亮'?", a: "Beautiful", opts: ["Beautiful", "Butterfly", "Believe"] },
+        { q: "「醫生」的英文單字？", a: "Doctor", opts: ["Doctor", "Daughter", "Door"] },
+        { q: "What is '水' in English?", a: "Water", opts: ["Water", "Waiter", "Winter"] },
+        { q: "「學校」的英文單字？", a: "School", opts: ["School", "Scholar", "Screen"] },
+        { q: "Which one means '大象'?", a: "Elephant", opts: ["Elephant", "Element", "Elegant"] },
+        { q: "「早安」的英文怎麼說？", a: "Morning", opts: ["Morning", "Monday", "Mountain"] },
+        { q: "What is the color of '天空'?", a: "Blue", opts: ["Blue", "Blow", "Bell"] },
+        { q: "「朋友」的英文單字？", a: "Friend", opts: ["Friend", "Friday", "Front"] },
+        { q: "Which word is '柳橙'?", a: "Orange", opts: ["Orange", "Orchard", "Organic"] }
+    ];
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('game-wrapper');
+
+    let state = {
+        name: '',
+        score: 0,
+        correct: 0,
+        level: 0,
+        active: false,
+        canAnswer: false,
+        timeLeft: 100,
+        timerSpeed: 0.555, 
+        platforms: [],
+        laneY: 0,
+        frogX: 0,
+        frogY: 0
+    };
+
+    function resize() {
+        canvas.width = wrapper.clientWidth;
+        canvas.height = wrapper.clientHeight;
+        state.laneY = canvas.height * 0.45;
+        state.frogX = canvas.width / 2;
+        state.frogY = canvas.height - 120;
+    }
+
+    function initLevel() {
+        if (state.level >= 10) {
+            endGame();
+            return;
+        }
+
+        const data = quizData[state.level];
+        document.getElementById('question-display').innerText = data.q;
+        document.getElementById('progress-text').innerText = `PROGRESS: ${state.level + 1}/10`;
+        document.getElementById('score-display').innerText = `SCORE: ${state.score}`;
+        
+        state.timeLeft = 100;
+        state.canAnswer = true;
+
+        const shuffled = [...data.opts].sort(() => Math.random() - 0.5);
+        const secW = canvas.width / 3;
+        const speed = 1.8 * 1.3;
+
+        state.platforms = shuffled.map((text, i) => ({
+            text,
+            isCorrect: text === data.a,
+            x: i * secW + (secW - (secW - 15)) / 2,
+            y: state.laneY,
+            w: secW - 15,
+            h: 60,
+            speed: speed
+        }));
+    }
+
+    function handleResult(isCorrect) {
+        state.canAnswer = false;
+        if (isCorrect) {
+            state.score += 10;
+            state.correct++;
+        } else {
+            wrapper.classList.add('shake');
+            setTimeout(() => wrapper.classList.remove('shake'), 400);
+        }
+
+        setTimeout(() => {
+            state.level++;
+            initLevel();
+        }, 400);
+    }
+
+    function update() {
+        if (!state.active) return;
+
+        if (state.canAnswer) {
+            state.timeLeft -= state.timerSpeed;
+            document.getElementById('timer-bar').style.width = state.timeLeft + '%';
+            if (state.timeLeft <= 0) {
+                handleResult(false);
+            }
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.fillStyle = 'rgba(0, 196, 204, 0.1)';
+        ctx.fillRect(0, state.laneY - 10, canvas.width, 80);
+
+        state.platforms.forEach(p => {
+            p.x += p.speed;
+            if (p.x > canvas.width) p.x = -p.w;
+
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 15);
+            ctx.fill();
+        });
+    }
+</script>
+</body>
+</html>
