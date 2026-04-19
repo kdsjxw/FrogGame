@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
@@ -14,8 +15,7 @@
         }
 
         * {
-            margin: 0;
-            padding: 0;
+            margin: 0; padding: 0;
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
@@ -150,7 +150,7 @@
             transition: width 0.05s linear;
         }
 
-        canvas { flex-grow: 1; display: block; }
+        canvas { flex-grow: 1; display: block; cursor: pointer; }
 
         .shake { animation: shakeAnim 0.4s; }
         @keyframes shakeAnim {
@@ -187,6 +187,7 @@
             border: none;
             border-radius: 10px;
             font-weight: bold;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -250,92 +251,20 @@
         active: false,
         canAnswer: false,
         timeLeft: 100,
-        timerSpeed: 0.555, 
+        timerSpeed: 0.6, 
         platforms: [],
-        laneY: 0,
-        frogX: 0,
-        frogY: 0
+        laneY: 0
     };
 
     function resize() {
         canvas.width = wrapper.clientWidth;
         canvas.height = wrapper.clientHeight;
-        state.laneY = canvas.height * 0.45;
-        state.frogX = canvas.width / 2;
-        state.frogY = canvas.height - 120;
+        state.laneY = canvas.height * 0.5;
     }
 
-    function initLevel() {
-        if (state.level >= 10) {
-            endGame();
-            return;
-        }
-
-        const data = quizData[state.level];
-        document.getElementById('question-display').innerText = data.q;
-        document.getElementById('progress-text').innerText = `PROGRESS: ${state.level + 1}/10`;
-        document.getElementById('score-display').innerText = `SCORE: ${state.score}`;
+    function startGame() {
+        const nameInput = document.getElementById('player-name').value.trim();
+        if (!nameInput) { alert("請輸入暱稱！"); return; }
         
-        state.timeLeft = 100;
-        state.canAnswer = true;
-
-        const shuffled = [...data.opts].sort(() => Math.random() - 0.5);
-        const secW = canvas.width / 3;
-        const speed = 1.8 * 1.3;
-
-        state.platforms = shuffled.map((text, i) => ({
-            text,
-            isCorrect: text === data.a,
-            x: i * secW + (secW - (secW - 15)) / 2,
-            y: state.laneY,
-            w: secW - 15,
-            h: 60,
-            speed: speed
-        }));
-    }
-
-    function handleResult(isCorrect) {
-        state.canAnswer = false;
-        if (isCorrect) {
-            state.score += 10;
-            state.correct++;
-        } else {
-            wrapper.classList.add('shake');
-            setTimeout(() => wrapper.classList.remove('shake'), 400);
-        }
-
-        setTimeout(() => {
-            state.level++;
-            initLevel();
-        }, 400);
-    }
-
-    function update() {
-        if (!state.active) return;
-
-        if (state.canAnswer) {
-            state.timeLeft -= state.timerSpeed;
-            document.getElementById('timer-bar').style.width = state.timeLeft + '%';
-            if (state.timeLeft <= 0) {
-                handleResult(false);
-            }
-        }
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        ctx.fillStyle = 'rgba(0, 196, 204, 0.1)';
-        ctx.fillRect(0, state.laneY - 10, canvas.width, 80);
-
-        state.platforms.forEach(p => {
-            p.x += p.speed;
-            if (p.x > canvas.width) p.x = -p.w;
-
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.roundRect(p.x, p.y, p.w, p.h, 15);
-            ctx.fill();
-        });
-    }
-</script>
-</body>
-</html>
+        state.name = nameInput;
+        document.getElementById('login-overlay').style.display = 'none';
